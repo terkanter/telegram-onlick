@@ -75,6 +75,7 @@ import { useIsIntersecting } from '../../../hooks/useIntersectionObserver';
 import useLang from '../../../hooks/useLang';
 import useLastCallback from '../../../hooks/useLastCallback';
 import { getPeerColorClass } from '../../../hooks/usePeerColor';
+import useSfsBotChat from '../../../hooks/useSfsBotChat';
 import useShowTransitionDeprecated from '../../../hooks/useShowTransitionDeprecated';
 import useChatListEntry from './hooks/useChatListEntry';
 
@@ -229,6 +230,7 @@ const Chat = ({
   });
 
   const { isMobile } = useAppLayout();
+  const isSfsBotChat = useSfsBotChat(chatId);
   const [isDeleteModalOpen, openDeleteModal, closeDeleteModal] = useFlag();
   const [isMuteModalOpen, openMuteModal, closeMuteModal] = useFlag();
   const [isChatFolderModalOpen, openChatFolderModal, closeChatFolderModal] = useFlag();
@@ -550,6 +552,7 @@ const Chat = ({
             observeIntersection={observeIntersection}
             withStatusTextColor={isSelected}
           />
+          {isSfsBotChat && !isSavedDialog && <span className="sfs-bot-badge">{lang('GatewayBotBadge')}</span>}
           {isMuted && !isSavedDialog && <Icon name="muted" />}
           <div className="separator" />
           {lastMessage && (

@@ -3272,6 +3272,7 @@
 "GatewayError" = "Couldn’t connect to the account";
 "GatewayShowMedia" = "Show media";
 "GatewayHideMedia" = "Hide media";
+"GatewayBotBadge" = "bot";
 "OnlikSendText" = "Send text";
 "OnlikSendSelectedText" = "Send selected text";
 "OnlikSendImage" = "Send image";

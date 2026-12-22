@@ -27,4 +27,11 @@ describe('getGatewayLimitMessage', () => {
       .toMatch(/: the account was blocking people from the blocklist$/);
     expect(getGatewayLimitMessage(until, 'other', NOW)).not.toContain('blocklist');
   });
+
+  it('says when the SFS bot caused it', () => {
+    const until = new Date(2026, 10, 2, 15, 30).toISOString();
+
+    expect(getGatewayLimitMessage(until, 'sfs_chat', NOW))
+      .toMatch(/: the SFS bot was working on the account$/);
+  });
 });

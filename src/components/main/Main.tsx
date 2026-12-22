@@ -69,6 +69,7 @@ import DeleteMessageModal from '../common/DeleteMessageModal.async';
 import StickerSetModal from '../common/StickerSetModal.async';
 import UnreadCount from '../common/UnreadCounter';
 import Wallpaper from '../common/Wallpaper';
+import GatewayChatBridge from '../gateway/GatewayChatBridge';
 import GatewayRouteReporter from '../gateway/GatewayRouteReporter';
 import LeftColumn from '../left/LeftColumn';
 import MediaViewer from '../mediaViewer/MediaViewer.async';
@@ -672,6 +673,7 @@ const Main = ({
       />
       <MessageListHistoryHandler />
       {IS_GATEWAY && <GatewayRouteReporter />}
+      {IS_GATEWAY && <GatewayChatBridge />}
       <PremiumMainModal isOpen={isPremiumModalOpen} />
       <GiveawayModal isOpen={isGiveawayModalOpen} />
       <StarsGiftingPickerModal isOpen={isStarsGiftingPickerModal} />

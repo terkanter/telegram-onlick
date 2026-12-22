@@ -69,6 +69,8 @@ type SettingsMessage = {
   type: 'settings';
   blurImages?: boolean;
   permissions?: GatewayPermissions;
+  // Private chats led by the platform's SFS bot, marked in the chat list
+  sfsBotChatIds?: string[];
 };
 
 // Route memory (see `telegram-fork-route-memory.md`): the platform stores `route` verbatim
@@ -88,6 +90,31 @@ type NavigateMessage = {
   type: 'navigate';
   accountId: string;
   route: string;
+};
+
+// The chat on screen, reported by every tab. The platform shows its SFS bot bar for it and
+// re-reads the bot's state when `lastMessageId` moves
+export type GatewayOpenChat = {
+  id: string;
+  type: FormContentChatType;
+  isBot?: true;
+  isSelf?: true;
+  lastMessageId?: number;
+};
+
+type ChatChangeMessage = {
+  source: typeof GATEWAY_SOURCE;
+  type: 'chat-change';
+  tgAccount?: string;
+  chat?: GatewayOpenChat;
+};
+
+// A link on the platform leading into a chat. Unlike `navigate`, it reaches tabs without the connection
+type OpenChatMessage = {
+  source: typeof GATEWAY_SOURCE;
+  type: 'open-chat';
+  tgAccount?: string;
+  chatId: string;
 };
 
 export type FormContentUsername = {
@@ -185,10 +212,14 @@ export { getBlurImagesGeneration };
 const [getGatewayPermissions, setGatewayPermissions] = createSignal<GatewayPermissions | undefined>(undefined);
 export { getGatewayPermissions };
 
+const [getSfsBotChatIds, setSfsBotChatIds] = createSignal<ReadonlySet<string> | undefined>(undefined);
+export { getSfsBotChatIds };
+
 let blurGenerationCounter = 0;
 
 let authHandler: ((auth: GatewayAuth) => void) | undefined;
 let navigateHandler: ((route: string) => void) | undefined;
+let openChatHandler: ((chatId: string) => void) | undefined;
 // The request an `auth` must answer in protocol v2; a reply to anything else is stale
 let pendingAuthRequestId: string | undefined;
 let authRequestCounter = 0;
@@ -263,6 +294,23 @@ function postRouteChangeToParent(route: string) {
   };
   if (!postToTrustedParent(message)) {
     logGatewayError('route-change dropped: no trusted platform origin known');
+  }
+}
+
+// Registers the handler invoked for every valid `open-chat` addressed to this account
+export function setGatewayOpenChatHandler(handler?: (chatId: string) => void) {
+  openChatHandler = handler;
+}
+
+export const reportGatewayChatChange = debounce(postChatChangeToParent, ROUTE_CHANGE_DEBOUNCE_MS, false);
+
+// Sent strictly to the verified platform origin (never `'*'`) — it names a private chat
+function postChatChangeToParent(chat?: GatewayOpenChat) {
+  const message: ChatChangeMessage = {
+    source: GATEWAY_SOURCE, type: 'chat-change', tgAccount: GATEWAY_ACCOUNT, chat,
+  };
+  if (!postToTrustedParent(message)) {
+    logGatewayError('chat-change dropped: no trusted platform origin known');
   }
 }
 
@@ -372,6 +420,10 @@ function handleParentMessage(event: MessageEvent) {
   }
   if (isNavigateMessage(event.data)) {
     handleNavigateMessage(event.data);
+    return;
+  }
+  if (isOpenChatMessage(event.data)) {
+    if (event.data.tgAccount === GATEWAY_ACCOUNT) openChatHandler?.(event.data.chatId);
     return;
   }
   if (isFormContentResultMessage(event.data)) {
@@ -501,6 +553,18 @@ function handleSettingsMessage(message: SettingsMessage) {
 
   // Missing block → undefined → fail-open (see `getGatewayPermissions` consumers)
   setGatewayPermissions(message.permissions);
+
+  applySfsBotChatIds(message.sfsBotChatIds);
+}
+
+// Every chat row subscribes, so a push with the same chats must not produce a new set
+function applySfsBotChatIds(chatIds?: string[]) {
+  const current = getSfsBotChatIds();
+  if (!Array.isArray(chatIds)) {
+    setSfsBotChatIds(undefined);
+  } else if (current?.size !== chatIds.length || chatIds.some((id) => !current.has(id))) {
+    setSfsBotChatIds(new Set(chatIds));
+  }
 }
 
 // Re-enabling blur mints a fresh generation, duplicate `blurImages: true` is a no-op.
@@ -542,6 +606,14 @@ function isNavigateMessage(data: unknown): data is NavigateMessage {
     && message.type === 'navigate'
     && typeof message.accountId === 'string'
     && typeof message.route === 'string';
+}
+
+function isOpenChatMessage(data: unknown): data is OpenChatMessage {
+  if (typeof data !== 'object' || !data) return false;
+  const message = data as Partial<OpenChatMessage>;
+  return message.source === GATEWAY_SOURCE
+    && message.type === 'open-chat'
+    && typeof message.chatId === 'string';
 }
 
 function isFormContentResultMessage(data: unknown): data is FormContentResultMessage {

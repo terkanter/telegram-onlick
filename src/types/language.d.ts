@@ -2410,6 +2410,7 @@ export interface LangPair {
   'GatewayError': undefined;
   'GatewayShowMedia': undefined;
   'GatewayHideMedia': undefined;
+  'GatewayBotBadge': undefined;
   'OnlikSendText': undefined;
   'OnlikSendSelectedText': undefined;
   'OnlikSendImage': undefined;

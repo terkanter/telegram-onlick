@@ -27,7 +27,7 @@ type SendFormContentParams = {
   isSenderSelf?: boolean;
 };
 
-const CHAT_TYPE_MAP: Record<ApiChat['type'], FormContentChat['type']> = {
+export const CHAT_TYPE_MAP: Record<ApiChat['type'], FormContentChat['type']> = {
   chatTypePrivate: 'private',
   chatTypeSecret: 'private',
   chatTypeBasicGroup: 'group',
